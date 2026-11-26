@@ -4,22 +4,45 @@ breakdowns -> risk model -> project controls -> app and report dashboards.
     python run_all.py              # reuse the parsed contracts cache when present
     python run_all.py --rebuild    # re-read contracts.csv
     python run_all.py --report     # only redraw the six report dashboards from outputs/app_data.json
+    python run_all.py --fetch      # download contracts.csv from open.canada.ca if it changed, then run
+    python run_all.py --site       # also write the published page to site/ and the dashboards to docs/
 """
 import argparse
 import json
+import re
+import shutil
 
 from fco import analysis as A
 from fco import app, data, model, pm, report
 from fco import config as C
 
 
+def site():
+    """The page GitHub Pages serves, plus the report dashboards (also copied to docs/ for the README)."""
+    if C.SITE.exists():
+        shutil.rmtree(C.SITE)
+    C.SITE.mkdir(parents=True)
+    html = (C.OUT / "change_orders.html").read_text(encoding="utf-8")
+    html = re.sub(r'\s*<meta name="claude:viewport-fit-sides"[^>]*>', "", html)
+    (C.SITE / "index.html").write_text(html, encoding="utf-8")
+    shutil.copytree(C.OUT / "dashboards", C.SITE / "dashboards")
+    shutil.copytree(C.OUT / "dashboards", C.ROOT / "docs" / "dashboards", dirs_exist_ok=True)
+    (C.SITE / ".nojekyll").write_text("", encoding="utf-8")
+    print("->", C.SITE / "index.html")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rebuild", action="store_true")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--fetch", action="store_true")
+    ap.add_argument("--site", action="store_true")
     a = ap.parse_args()
     if a.report:
         return print("->", report.from_cache()[0].parent)
+    if a.fetch:
+        from fco import fetch
+        a.rebuild = fetch.run() or a.rebuild
     d = data.read(rebuild=a.rebuild)
     c = data.contracts(d)
     unlinked = data.unlinked_amendments(d, c)
@@ -53,6 +76,8 @@ def main():
     payload["controls"] = json.loads(json.dumps(controls, default=float))
     (C.OUT / "app_data.json").write_text(json.dumps(payload, ensure_ascii=False, default=float), encoding="utf-8")
     report.build(payload)
+    if a.site:
+        site()
 
 
 if __name__ == "__main__":

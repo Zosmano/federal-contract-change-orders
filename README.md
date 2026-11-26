@@ -4,6 +4,8 @@
 
 Independent analysis of public data. Not produced by or affiliated with the Government of Canada.
 
+**Live analysis: [zosmano.github.io/federal-contract-change-orders](https://zosmano.github.io/federal-contract-change-orders/).** On the 15th of every month a GitHub Actions job downloads the latest contracts file from open.canada.ca (republished daily as departments report each quarter), reruns the analysis and republishes the page. The figures below are from the October 2026 run; the live page carries the latest.
+
 ## Findings
 
 | | |
@@ -70,7 +72,7 @@ PERT uses O, M, P = the P10, median and P90 of final ÷ signed value; mean = (O 
 
 Explore the analysis in your browser: what drives growth, every department, a live risk calculator for a new contract, the watch list and the largest increases.
 
-[![Live app](https://img.shields.io/badge/Live_app-7A2E44?style=for-the-badge)](https://zosmano.github.io/change-orders/)
+[![Live app](https://img.shields.io/badge/Live_app-7A2E44?style=for-the-badge)](https://zosmano.github.io/federal-contract-change-orders/)
 [![Python pipeline](https://img.shields.io/badge/Python_pipeline-B8913A?style=for-the-badge&logo=python&logoColor=white)](#run-it)
 [![9 dashboards](https://img.shields.io/badge/9_dashboards-4A1B2A?style=for-the-badge)](#dashboards)
 [![Project controls](https://img.shields.io/badge/Project_controls-5E2436?style=for-the-badge)](#project-management-analysis)
@@ -142,13 +144,15 @@ Monte Carlo of the live $1M+ portfolio with its P80 contingency reserve and out-
 python -m pip install -r requirements.txt
 ```
 
-Download the input file (642 MB, not in this repository): [Proactive Publication – Contracts over $10,000](https://open.canada.ca/data/en/dataset/d8f85d91-7dec-4fd1-8055-483b77225d8b), saved as `data/raw/contracts.csv`. Then:
+Then download the input file and run everything:
 
 ```bash
-python run_all.py
+python run_all.py --fetch
 ```
 
-The first run takes a few minutes to parse the file, which is cached in `data/cache/`. Use `--rebuild` to re-read it, or `--report` to redraw only the nine report dashboards from `outputs/app_data.json` in seconds.
+`--fetch` downloads [Proactive Publication – Contracts over $10,000](https://open.canada.ca/data/en/dataset/d8f85d91-7dec-4fd1-8055-483b77225d8b) (about 650 MB, not in this repository) to `data/raw/contracts.csv`, but only when the portal reports a newer version than the copy on disk. The first run takes a few minutes to parse the file, which is cached in `data/cache/`. Use `--rebuild` to re-read it, `--report` to redraw only the nine report dashboards from `outputs/app_data.json` in seconds, or `--site` to also write the published page to `site/`.
+
+**Monthly refresh.** `.github/workflows/monthly.yml` runs `python run_all.py --fetch --site` on the 15th of each month (or on demand from the **Actions** tab), commits the refreshed dashboards in `docs/dashboards/` and publishes `site/` to GitHub Pages. The study windows in `fco/config.py` stay fixed so the page's wording stays true: each refresh updates late amendments to the 2017–2023 awards and adds new awards to the watch list. Roll the windows forward a year at a time once three years of follow-up exist for the next fiscal year.
 
 ## Method
 

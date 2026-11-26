@@ -6,8 +6,13 @@ RAW = ROOT / "data" / "raw"
 CACHE = ROOT / "data" / "cache"
 OUT = ROOT / "outputs"
 CONTRACTS_CSV = RAW / "contracts.csv"          # open.canada.ca, Proactive Publication - Contracts over $10,000
+CONTRACTS_RESOURCE = "fac950c0-00d5-4ec1-a4d3-9cbebf98a305"   # that file's id on the open data portal (fco/fetch.py)
+SITE = ROOT / "site"                           # the published page, built by `run_all.py --site`
 
 # --- Study population ------------------------------------------------------------------------------
+# These windows are fixed so the page's wording stays true. The monthly refresh updates everything inside them
+# (late amendments, new awards on the watch list). Roll all four dates forward by a year once the data's newest
+# quarter is past COHORT_END + FOLLOW_UP_YEARS + one quarter, and update the years in the page text.
 # Instrument types start in 2017; earlier rows cannot tell an amendment from an award.
 COHORT_START = "2017-04-01"      # first award date (fiscal 2017-18)
 COHORT_END = "2023-03-31"        # last award date (fiscal 2022-23): every contract has 3+ years of follow-up
