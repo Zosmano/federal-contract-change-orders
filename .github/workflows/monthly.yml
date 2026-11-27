@@ -1,5 +1,5 @@
 # Monthly refresh: download the latest "Contracts over $10,000" file from open.canada.ca when it has changed,
-# rerun the analysis, and publish the page to GitHub Pages. Runs on the 15th of each month, or by hand
+# rerun the analysis, and publish the interactive page to GitHub Pages. Runs on the 15th of each month, or by hand
 # (Actions tab > monthly refresh > Run workflow). If any step fails, nothing is published and GitHub emails the owner.
 name: monthly refresh
 
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # commit the refreshed report dashboards
+  contents: read
   pages: write      # publish the page
   id-token: write
 
@@ -38,26 +38,16 @@ jobs:
           key: contracts-${{ github.run_id }}
           restore-keys: contracts-
 
+      # The nine dashboard images use Windows fonts this Linux runner lacks, so they are redrawn locally
+      # (python run_all.py --report) rather than here; the interactive page carries the monthly figures.
       - name: Fetch the latest contracts file, run the analysis, build the page
-        run: python run_all.py --fetch --site
+        run: python run_all.py --fetch --site --no-report
 
       - name: Keep the contracts file for next time
         uses: actions/cache/save@v4
         with:
           path: data
           key: contracts-${{ github.run_id }}
-
-      - name: Commit the refreshed report dashboards
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add docs/dashboards
-          if git diff --cached --quiet; then
-            echo "Dashboards unchanged."
-          else
-            git commit -m "Monthly refresh: report dashboards from run ${{ github.run_id }}"
-            git push
-          fi
 
       - uses: actions/upload-pages-artifact@v3
         with:

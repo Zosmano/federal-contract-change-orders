@@ -5,7 +5,9 @@ breakdowns -> risk model -> project controls -> app and report dashboards.
     python run_all.py --rebuild    # re-read contracts.csv
     python run_all.py --report     # only redraw the six report dashboards from outputs/app_data.json
     python run_all.py --fetch      # download contracts.csv from open.canada.ca if it changed, then run
-    python run_all.py --site       # also write the published page to site/ and the dashboards to docs/
+    python run_all.py --site       # also write the published page to site/
+    python run_all.py --no-report  # skip the nine dashboard images (GitHub's Linux runners lack the Windows
+                                   # fonts they use; redraw them locally with --report)
 """
 import argparse
 import json
@@ -18,15 +20,13 @@ from fco import config as C
 
 
 def site():
-    """The page GitHub Pages serves, plus the report dashboards (also copied to docs/ for the README)."""
+    """The page GitHub Pages serves."""
     if C.SITE.exists():
         shutil.rmtree(C.SITE)
     C.SITE.mkdir(parents=True)
     html = (C.OUT / "change_orders.html").read_text(encoding="utf-8")
     html = re.sub(r'\s*<meta name="claude:viewport-fit-sides"[^>]*>', "", html)
     (C.SITE / "index.html").write_text(html, encoding="utf-8")
-    shutil.copytree(C.OUT / "dashboards", C.SITE / "dashboards")
-    shutil.copytree(C.OUT / "dashboards", C.ROOT / "docs" / "dashboards", dirs_exist_ok=True)
     (C.SITE / ".nojekyll").write_text("", encoding="utf-8")
     print("->", C.SITE / "index.html")
 
@@ -37,6 +37,7 @@ def main():
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--fetch", action="store_true")
     ap.add_argument("--site", action="store_true")
+    ap.add_argument("--no-report", action="store_true")
     a = ap.parse_args()
     if a.report:
         return print("->", report.from_cache()[0].parent)
@@ -75,7 +76,8 @@ def main():
     app.build(payload)
     payload["controls"] = json.loads(json.dumps(controls, default=float))
     (C.OUT / "app_data.json").write_text(json.dumps(payload, ensure_ascii=False, default=float), encoding="utf-8")
-    report.build(payload)
+    if not a.no_report:
+        report.build(payload)
     if a.site:
         site()
 
